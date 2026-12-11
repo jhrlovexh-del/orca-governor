@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "orca-governor"
+version = "0.1.0"
+description = "Domain-agnostic multi-agent governance kernel: budgeted routing, evidence gates, assurance, and frozen briefs."
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [{name = "Orca Governor contributors"}]
+dependencies = []
+
+[project.scripts]
+orca-governor = "orca_governor.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
