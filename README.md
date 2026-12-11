@@ -1,3 +1,5 @@
+[中文说明](README.zh-CN.md)
+
 # orca-governor
 
 Orca is the office and calendar that runs your agents. **orca-governor** is the simple checklist that keeps them from wasting calls, guessing facts, or overwriting each other.
