@@ -11,6 +11,26 @@ Orca already picks the folder, the schedule, the messages, and where a result is
 
 Version 0.1 is a Python 3.10+ library. It uses only the Python standard library. It does not start agents, read the clock, lock a file, or send a message. You (or a host such as Orca) do those jobs and hand this library the facts.
 
+## What changes with orca-governor (Before vs. After)
+
+Orca still picks the folder, the schedule, and the messages. The checklist is what changes on an ordinary run, when agents would otherwise wake everyone, quote a guess, or save over each other.
+
+| Question | Without `orca-governor` (Orca alone / prompt-only) | With `orca-governor` |
+| --- | --- | --- |
+| **Who gets called** | Every agent can be woken, and the work can fan out with no cap. | Only the minimum needed roles run, capped by `max_fan_out` and `max_cost`. Every skipped role gets a written reason. |
+| **What counts as a fact** | A guess, a stale page, or an abstract-only read can slip into the output. | Every source is tagged `VERIFIED`, `UNVERIFIED`, `STALE`, or `REJECTED` before anyone can cite it. |
+| **How changes get saved** | Parallel workers can overwrite each other, or publish even when a reviewer objects. | An independent check returns `PASS`, `WARNING`, or `BLOCK`. `BLOCK` always stops the save. A version-checked single commit gate stores an immutable receipt. |
+| **What goes into the final recap** | A summary can invent extra steps, or mix in claims that were never checked. | The brief only recaps `VERIFIED` facts from the saved version, under a strict length cap. If the save was refused, the brief stays `NOT_RUN`. |
+
+Both included fixtures start at version 4. The split is easy to see:
+
+- Without the checklist, the stale "40 units" notice and the abstract-only read can still be written into version 5 and copied into the recap.
+- With `orca-governor`, `blocked_case` refuses the request to contact every role. The implementer is skipped for the fan-out cap, and the planner is skipped as not relevant, each with a written reason.
+- The abstract is `UNVERIFIED`, the old notice is `STALE`, and the hash that does not match is `REJECTED`. Assurance returns `BLOCK`, so the save is refused.
+- `blocked_case` stays at version 4, the facts stay empty, and the brief stays `NOT_RUN`.
+- `passed_case` runs only source-analyst and assurance. The primary record is `VERIFIED`, assurance returns `PASS`, and the version check matches 4.
+- One save stores a receipt and moves the document to version 5. The recap's only claim is "The published quota-example limit is 12 units."
+
 ## The checklist, in order
 
 ```text
