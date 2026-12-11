@@ -1,24 +1,31 @@
 # orca-governor
 
-`orca-governor` is a small, domain-agnostic governance kernel for multi-agent work. Orca already schedules work, delivers messages, and runs agents. This project covers the decisions Orca leaves open: which roles are worth invoking, which evidence can support a claim, whether an independent review passes, and whether one proposal may commit.
+Orca is the office and calendar that runs your agents. **orca-governor** is the simple checklist that keeps them from wasting calls, guessing facts, or overwriting each other.
 
-Version 0.1 is a Python 3.10+ library. The kernel uses the standard library only.
+Orca already picks the folder, the schedule, the messages, and where a result is stored. This project answers the four questions that checklist is for:
 
-## Pipeline
+1. **Don't wake up every agent** (`budgeted-router`). Call only the few agents you actually need, set a clear limit, and write down why the rest were skipped.
+2. **Check facts before quoting them** (`evidence-gate`). Tag each source `VERIFIED`, `UNVERIFIED`, `STALE`, or `REJECTED`. A short summary is not the whole source, and a score cannot let a guess through.
+3. **Review before saving** (`assurance-arbiter` and `proposal_gate`). Proposing a change is separate from saving it. An independent check returns `PASS`, `WARNING`, or `BLOCK`. A `BLOCK` always stops the save. A version check (`base_state_version`) stops two agents from overwriting each other.
+4. **Summarize only what passed** (`brief-synth`). The recap uses only the approved facts from that save. No last-minute guessing, and no quiet change of plan.
+
+Version 0.1 is a Python 3.10+ library. It uses only the Python standard library. It does not start agents, read the clock, lock a file, or send a message. You (or a host such as Orca) do those jobs and hand this library the facts.
+
+## The checklist, in order
 
 ```text
 budgeted-router -> evidence-gate -> assurance-arbiter -> proposal_gate -> brief-synth
 ```
 
-1. **budgeted-router** picks the minimum relevant role set under a fan-out cap and a cost budget. Every skipped role has a reason. A request to contact every role is refused.
-2. **evidence-gate** labels each source `VERIFIED`, `UNVERIFIED`, `STALE`, or `REJECTED`. An abstract is not a full text. A score cannot override a hard gate.
-3. **assurance-arbiter** returns `PASS`, `WARNING`, or `BLOCK`. One role's `PASS` does not cancel another role's `BLOCK`.
-4. **proposal_gate** publishes a single commit when `base_state_version` matches, the payload is new, and assurance allows it. The version increases by one and an immutable receipt is stored.
-5. **brief-synth** renders a brief from frozen artifacts of that same version, using verified claims only, under a length cap.
+1. **budgeted-router** (`router`) picks the smallest useful set of roles. Defaults are `max_fan_out` 3 and `max_cost` 3. Every skipped role gets a reason. A request to contact every role is refused (`broadcast_refused`). `selection_mode` stays `minimum_set`.
+2. **evidence-gate** (`triage`) labels each source `VERIFIED`, `UNVERIFIED`, `STALE`, or `REJECTED`. An abstract is not a full text. A score is kept for the record and cannot override a hard rule.
+3. **assurance-arbiter** (`arbiter`) returns `PASS`, `WARNING`, or `BLOCK`. One role's `PASS` does not cancel another role's `BLOCK`.
+4. **proposal_gate** is the only step that saves. It saves when `base_state_version` matches the current version, the change is new, and the review allows it. The version goes up by one, and a receipt is stored. Sending the same proposal again returns that same receipt. A `BLOCK` always refuses the save. A `WARNING` can save only when the caller acknowledges it and the commit policy allows a warning save. There is no fifth skill: the arbiter skill states the save rules, and this module does the save.
+5. **brief-synth** (`brief`) writes a short recap from the saved facts of that same version, using `VERIFIED` claims only, under a length cap. Text that is too long is refused as a whole. If the save was refused, the brief stays `NOT_RUN`.
 
-Agent contracts live in `skills/`. The executable rules live in `src/orca_governor/`. The blueprint is `docs/architecture.md`.
+The instructions agents read live in `skills/`. The code that enforces them lives in `src/orca_governor/`. The full rules are in `docs/architecture.md`.
 
-## Quickstart
+## Try it
 
 From the repository root:
 
@@ -31,7 +38,7 @@ python -m orca_governor demo
 
 The test modules add `src` to `sys.path`, so the unittest command needs no install step. `examples/run_demo.py` does the same. `python -m orca_governor` needs `PYTHONPATH=src`, or an editable install (`pip install -e .`) when setuptools is available.
 
-Other entry points, still with `PYTHONPATH=src`:
+Other commands, still with `PYTHONPATH=src`:
 
 ```powershell
 python -m orca_governor route examples/fixtures/passed_case.json
@@ -40,7 +47,7 @@ python -m orca_governor gate examples/fixtures/passed_case.json
 python -m orca_governor pipeline examples/fixtures/blocked_case.json
 ```
 
-The demo prints a blocked case and a passed case. The blocked case keeps state version 4. The passed case commits version 5 and prints a frozen brief whose only claim is the verified quota-example sentence.
+The demo prints a blocked case and a passed case. The blocked case keeps state version 4. The passed case saves version 5 and prints a short recap whose only claim is the verified quota-example sentence.
 
 ## Layout
 
@@ -56,9 +63,9 @@ examples/fixtures/
 tests/
 ```
 
-## State
+## What gets saved
 
-A governed document has `schema_version` 1, an integer `state_version`, a `facts` object, and a list of receipts. Callers pass `as_of` into triage. The kernel does not read the clock, take a lock, or send a message.
+A governed document has `schema_version` 1, an integer `state_version`, a `facts` object, and a list of receipts. Callers pass `as_of` when sources are checked. The library does not read the clock, take a lock, or send a message.
 
 ## License
 
