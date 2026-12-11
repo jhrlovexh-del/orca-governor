@@ -1,0 +1,106 @@
+{
+  "task_id": "demo-pass",
+  "as_of": "2026-12-11",
+  "committed_at": "2026-12-11T08:00:00Z",
+  "state_version": 4,
+  "max_chars": 500,
+  "broadcast_requested": false,
+  "facts": {},
+  "budget": {"max_fan_out": 3, "max_cost": 5},
+  "roles": [
+    {
+      "role_id": "archivist",
+      "priority": 20,
+      "estimated_cost": 1,
+      "relevant": false,
+      "reason": "No archive migration is requested."
+    },
+    {
+      "role_id": "source-analyst",
+      "priority": 80,
+      "estimated_cost": 1,
+      "relevant": true,
+      "reason": "A new primary source must be checked before any state change."
+    },
+    {
+      "role_id": "planner",
+      "priority": 40,
+      "estimated_cost": 1,
+      "relevant": false,
+      "reason": "No schedule change is requested."
+    },
+    {
+      "role_id": "implementer",
+      "priority": 30,
+      "estimated_cost": 1,
+      "relevant": false,
+      "reason": "No implementation change is requested."
+    },
+    {
+      "role_id": "assurance",
+      "priority": 70,
+      "estimated_cost": 1,
+      "relevant": true,
+      "reason": "A shared fact write needs an independent review."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "ev-primary",
+      "title": "Quota example primary record",
+      "locator": "source:quota-example-primary",
+      "source_class": "official_primary",
+      "access_scope": "full_text",
+      "freshness_class": "reviewed",
+      "verified_on": "2026-12-10",
+      "content_hash": "d456027b44f2ce8f30237a5b1b98d2a5b52344451db94565c534d28dbdcde243",
+      "observed_hash": "d456027b44f2ce8f30237a5b1b98d2a5b52344451db94565c534d28dbdcde243",
+      "claim_id": "quota-example-limit",
+      "claim": "The published quota-example limit is 12 units.",
+      "claims_full_read": false
+    }
+  ],
+  "role_proposals": [
+    {
+      "role_id": "source-analyst",
+      "status": "PASS",
+      "writes": {"quota_example_limit": 12},
+      "evidence_ids": ["ev-primary"],
+      "independent": false,
+      "risks": []
+    },
+    {
+      "role_id": "assurance",
+      "status": "PASS",
+      "writes": {},
+      "evidence_ids": ["ev-primary"],
+      "independent": true,
+      "risks": []
+    }
+  ],
+  "proposal": {
+    "proposal_id": "proposal-passed",
+    "source_id": "source-passed",
+    "base_state_version": 4,
+    "writes": {"quota_example_limit": 12},
+    "evidence_ids": ["ev-primary"],
+    "warning_acknowledged": false
+  },
+  "expect": {
+    "profile": "cross_domain",
+    "assurance": "PASS",
+    "gate": "committed",
+    "version": 5,
+    "brief": "FROZEN",
+    "verdicts": ["VERIFIED"],
+    "selected_ids": ["source-analyst", "assurance"],
+    "skipped": {
+      "archivist": "not_relevant",
+      "planner": "not_relevant",
+      "implementer": "not_relevant"
+    },
+    "broadcast": false,
+    "claim": "The published quota-example limit is 12 units.",
+    "absent": "40 units"
+  }
+}

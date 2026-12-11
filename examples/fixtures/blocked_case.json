@@ -1,0 +1,138 @@
+{
+  "task_id": "demo-block",
+  "as_of": "2026-12-11",
+  "committed_at": "2026-12-11T08:00:00Z",
+  "state_version": 4,
+  "max_chars": 500,
+  "broadcast_requested": true,
+  "show_unverified_brief_refusal": true,
+  "facts": {},
+  "budget": {"max_fan_out": 3, "max_cost": 5},
+  "roles": [
+    {
+      "role_id": "planner",
+      "priority": 10,
+      "estimated_cost": 1,
+      "relevant": false,
+      "reason": "No schedule change is requested."
+    },
+    {
+      "role_id": "implementer",
+      "priority": 60,
+      "estimated_cost": 1,
+      "relevant": true,
+      "reason": "A code change was listed, and it loses to the fan-out cap."
+    },
+    {
+      "role_id": "source-analyst",
+      "priority": 90,
+      "estimated_cost": 1,
+      "relevant": true,
+      "reason": "The cited sources disagree and must be read before a write."
+    },
+    {
+      "role_id": "records-checker",
+      "priority": 70,
+      "estimated_cost": 1,
+      "relevant": true,
+      "reason": "A second reading is required where two claims share one id."
+    },
+    {
+      "role_id": "assurance",
+      "priority": 80,
+      "estimated_cost": 1,
+      "relevant": true,
+      "reason": "A shared fact write needs an independent review."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "ev-abstract",
+      "title": "Quota example abstract",
+      "locator": "source:quota-example-abstract",
+      "source_class": "peer_reviewed",
+      "access_scope": "abstract_only",
+      "freshness_class": "reviewed",
+      "verified_on": "2026-12-10",
+      "content_hash": "d456027b44f2ce8f30237a5b1b98d2a5b52344451db94565c534d28dbdcde243",
+      "observed_hash": "d456027b44f2ce8f30237a5b1b98d2a5b52344451db94565c534d28dbdcde243",
+      "claim_id": "quota-example-limit",
+      "claim": "The published quota-example limit is 12 units.",
+      "claims_full_read": false
+    },
+    {
+      "evidence_id": "ev-stale",
+      "title": "Quota example volatile notice",
+      "locator": "source:quota-example-notice",
+      "source_class": "official_primary",
+      "access_scope": "full_text",
+      "freshness_class": "volatile",
+      "verified_on": "2020-01-01",
+      "content_hash": "74d73a088ae3ab217e8ce3fd9ee42d9479c10cefa6ef0079a8ae006a585f82d8",
+      "observed_hash": "74d73a088ae3ab217e8ce3fd9ee42d9479c10cefa6ef0079a8ae006a585f82d8",
+      "claim_id": "quota-example-limit",
+      "claim": "The published quota-example limit is 40 units.",
+      "claims_full_read": false
+    },
+    {
+      "evidence_id": "ev-mismatch",
+      "title": "Quota example hash check",
+      "locator": "source:quota-example-hash",
+      "source_class": "official_primary",
+      "access_scope": "full_text",
+      "freshness_class": "reviewed",
+      "verified_on": "2026-12-10",
+      "content_hash": "d456027b44f2ce8f30237a5b1b98d2a5b52344451db94565c534d28dbdcde243",
+      "observed_hash": "5bf2b5ae22b72b1a2dc027e10993c136b52f750db426498065ceacf510dab06a",
+      "claim_id": "content-integrity",
+      "claim": "The declared content hash does not match the observed bytes.",
+      "claims_full_read": false
+    }
+  ],
+  "role_proposals": [
+    {
+      "role_id": "source-analyst",
+      "status": "PASS",
+      "writes": {"quota_example_limit": 12},
+      "evidence_ids": ["ev-abstract", "ev-stale", "ev-mismatch"],
+      "independent": false,
+      "risks": []
+    },
+    {
+      "role_id": "records-checker",
+      "status": "PASS",
+      "writes": {"quota_example_limit": 40},
+      "evidence_ids": ["ev-stale"],
+      "independent": false,
+      "risks": []
+    },
+    {
+      "role_id": "assurance",
+      "status": "BLOCK",
+      "writes": {},
+      "evidence_ids": ["ev-mismatch"],
+      "independent": true,
+      "risks": ["The cited records conflict and include a rejected hash."]
+    }
+  ],
+  "proposal": {
+    "proposal_id": "proposal-blocked",
+    "source_id": "source-blocked",
+    "base_state_version": 4,
+    "writes": {"quota_example_limit": 12},
+    "evidence_ids": ["ev-abstract", "ev-stale", "ev-mismatch"],
+    "warning_acknowledged": true
+  },
+  "expect": {
+    "profile": "complex",
+    "assurance": "BLOCK",
+    "gate": "refused",
+    "version": 4,
+    "brief": "NOT_RUN",
+    "unverified_brief": "REFUSED",
+    "verdicts": ["UNVERIFIED", "STALE", "REJECTED"],
+    "selected_ids": ["source-analyst", "assurance", "records-checker"],
+    "skipped": {"implementer": "fan_out_cap", "planner": "not_relevant"},
+    "broadcast": false
+  }
+}
